@@ -1,0 +1,1367 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102633">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="医疗记录">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./medical-app-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./medical-app-icon-192.png">
+  <title>医疗记录管理</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --panel-soft: #edf6f4;
+      --ink: #1c2834;
+      --muted: #667481;
+      --line: #d9e2ea;
+      --primary: #0b766d;
+      --primary-2: #135c9e;
+      --accent: #b4513b;
+      --warn: #a96800;
+      --good: #24724a;
+      --shadow: 0 14px 40px rgba(25, 45, 64, 0.08);
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 300px 1fr;
+    }
+
+    .sidebar {
+      background: #102633;
+      color: #f7fbff;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 44px;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: #f7fbff;
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 24px;
+      flex: 0 0 auto;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.1;
+      font-weight: 760;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: #b7c8d4;
+      font-size: 12px;
+    }
+
+    .search-box {
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      height: 42px;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: var(--radius);
+      padding: 0 12px 0 38px;
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      outline: none;
+    }
+
+    .search-box input::placeholder { color: #b7c8d4; }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 11px;
+      width: 18px;
+      height: 18px;
+      opacity: 0.72;
+    }
+
+    .primary-action {
+      height: 42px;
+      border-radius: var(--radius);
+      background: #31b8a2;
+      color: #06231f;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .install-action {
+      height: 40px;
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.1);
+      color: #f7fbff;
+      border: 1px solid rgba(255,255,255,0.18);
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .install-action.show {
+      display: flex;
+    }
+
+    .patient-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: auto;
+      padding-right: 4px;
+      min-height: 180px;
+    }
+
+    .patient-item {
+      width: 100%;
+      text-align: left;
+      color: #e9f3f7;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: grid;
+      gap: 5px;
+    }
+
+    .patient-item.active {
+      background: #f7fbff;
+      color: #102633;
+      border-color: #f7fbff;
+    }
+
+    .patient-name {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 760;
+    }
+
+    .patient-meta {
+      color: #b7c8d4;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .patient-item.active .patient-meta { color: #5c6d78; }
+
+    .empty-sidebar {
+      padding: 18px 12px;
+      color: #b7c8d4;
+      font-size: 13px;
+      line-height: 1.5;
+      border: 1px dashed rgba(255,255,255,0.18);
+      border-radius: var(--radius);
+    }
+
+    main {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      min-height: 76px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .patient-heading {
+      min-width: 0;
+    }
+
+    .patient-heading h2 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+    }
+
+    .patient-heading p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .icon-btn, .text-btn {
+      min-height: 38px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink);
+      border-radius: var(--radius);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 12px;
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      width: 40px;
+      padding: 0;
+    }
+
+    .text-btn.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .text-btn.danger {
+      color: #8d2f24;
+      border-color: #efc9c3;
+      background: #fff7f5;
+    }
+
+    .content {
+      flex: 1;
+      padding: 22px 24px 30px;
+      overflow: auto;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .panel-header {
+      padding: 16px 16px 12px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.25;
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    .profile-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .info-row {
+      display: grid;
+      gap: 4px;
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .value {
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .tag {
+      border-radius: 999px;
+      background: var(--panel-soft);
+      color: #23514d;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .tag.warn {
+      background: #fff3d6;
+      color: var(--warn);
+    }
+
+    .tag.accent {
+      background: #fae7e2;
+      color: var(--accent);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      min-height: 82px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .stat strong {
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .record-filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .record-filters select, .record-filters input {
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 0 10px;
+      background: #fff;
+      min-width: 150px;
+      outline: none;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 12px;
+    }
+
+    .record-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+      background: #fff;
+    }
+
+    .record-top {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .record-card h4 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.3;
+    }
+
+    .record-date {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .record-card p {
+      margin: 0;
+      color: #384955;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    .record-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .small-btn {
+      min-height: 32px;
+      padding: 0 10px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .small-btn.danger {
+      color: #8d2f24;
+      border-color: #efc9c3;
+      background: #fff7f5;
+    }
+
+    .empty-state {
+      min-height: 360px;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-state h3 {
+      margin: 0 0 8px;
+      color: var(--ink);
+      font-size: 20px;
+    }
+
+    dialog {
+      width: min(760px, calc(100vw - 28px));
+      border: 0;
+      border-radius: var(--radius);
+      padding: 0;
+      box-shadow: 0 26px 80px rgba(10, 20, 30, 0.26);
+      color: var(--ink);
+    }
+
+    dialog::backdrop {
+      background: rgba(11, 23, 34, 0.42);
+    }
+
+    .modal-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 19px;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    .field label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .field input, .field select, .field textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+      padding: 10px;
+    }
+
+    .field input, .field select {
+      height: 40px;
+    }
+
+    .field textarea {
+      resize: vertical;
+      min-height: 86px;
+      line-height: 1.45;
+    }
+
+    .modal-footer {
+      padding: 14px 20px 18px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: #102633;
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+      max-width: min(360px, calc(100vw - 36px));
+      z-index: 20;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .mobile-patient-toggle {
+      display: none;
+    }
+
+    svg {
+      width: 18px;
+      height: 18px;
+      stroke-width: 2;
+    }
+
+    @media (max-width: 980px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        display: none;
+      }
+
+      .sidebar.open {
+        display: flex;
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: min(330px, 88vw);
+        z-index: 12;
+        box-shadow: 20px 0 50px rgba(10, 20, 30, 0.25);
+      }
+
+      .mobile-patient-toggle {
+        display: inline-flex;
+      }
+
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .topbar {
+        align-items: stretch;
+        flex-direction: column;
+        padding: 14px;
+      }
+
+      .content {
+        padding: 14px;
+      }
+
+      .toolbar {
+        justify-content: flex-start;
+      }
+
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .record-top {
+        flex-direction: column;
+      }
+
+      .record-date {
+        white-space: normal;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">+</div>
+        <div>
+          <h1>医疗记录</h1>
+          <p>患者档案与就诊追踪</p>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <input id="patientSearch" type="search" placeholder="搜索患者、电话、诊断">
+      </div>
+
+      <button class="primary-action" id="newPatientBtn" type="button" title="新增患者">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M12 5v14"></path>
+          <path d="M5 12h14"></path>
+        </svg>
+        新增患者
+      </button>
+
+      <button class="install-action" id="installAppBtn" type="button" title="安装到手机">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M12 3v12"></path>
+          <path d="m7 10 5 5 5-5"></path>
+          <path d="M5 21h14"></path>
+        </svg>
+        安装到手机
+      </button>
+
+      <div class="patient-list" id="patientList"></div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div class="patient-heading">
+          <h2 id="currentPatientName">医疗记录管理</h2>
+          <p id="currentPatientSummary">数据保存在当前浏览器本地，可导出 JSON 备份。</p>
+        </div>
+        <div class="toolbar">
+          <button class="icon-btn mobile-patient-toggle" id="showPatientsBtn" type="button" title="打开患者列表">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path d="M4 6h16"></path>
+              <path d="M4 12h16"></path>
+              <path d="M4 18h16"></path>
+            </svg>
+          </button>
+          <button class="text-btn" id="exportBtn" type="button">导出</button>
+          <button class="text-btn" id="importBtn" type="button">导入</button>
+          <input id="importFile" type="file" accept="application/json" hidden>
+          <button class="text-btn primary" id="newRecordBtn" type="button">新增记录</button>
+        </div>
+      </header>
+
+      <section class="content" id="content"></section>
+    </main>
+  </div>
+
+  <dialog id="patientDialog">
+    <form id="patientForm" method="dialog">
+      <div class="modal-header">
+        <h3 id="patientDialogTitle">新增患者</h3>
+        <button class="icon-btn" type="button" data-close="patientDialog" title="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="patientId">
+        <div class="form-grid">
+          <div class="field">
+            <label for="patientName">姓名</label>
+            <input id="patientName" required maxlength="40">
+          </div>
+          <div class="field">
+            <label for="patientGender">性别</label>
+            <select id="patientGender">
+              <option>女</option>
+              <option>男</option>
+              <option>其他</option>
+              <option>未说明</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="patientDob">出生日期</label>
+            <input id="patientDob" type="date">
+          </div>
+          <div class="field">
+            <label for="patientPhone">联系电话</label>
+            <input id="patientPhone" maxlength="30">
+          </div>
+          <div class="field">
+            <label for="patientBlood">血型</label>
+            <select id="patientBlood">
+              <option value="">未记录</option>
+              <option>A</option>
+              <option>B</option>
+              <option>AB</option>
+              <option>O</option>
+              <option>Rh阴性</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="patientDoctor">主治医生</label>
+            <input id="patientDoctor" maxlength="50">
+          </div>
+          <div class="field full">
+            <label for="patientAllergies">过敏史</label>
+            <input id="patientAllergies" placeholder="例如：青霉素、花生" maxlength="200">
+          </div>
+          <div class="field full">
+            <label for="patientConditions">慢性病 / 重点病史</label>
+            <textarea id="patientConditions" maxlength="500"></textarea>
+          </div>
+          <div class="field full">
+            <label for="patientEmergency">紧急联系人</label>
+            <input id="patientEmergency" placeholder="姓名和电话" maxlength="100">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="text-btn" type="button" data-close="patientDialog">取消</button>
+        <button class="text-btn primary" type="submit">保存患者</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="recordDialog">
+    <form id="recordForm" method="dialog">
+      <div class="modal-header">
+        <h3 id="recordDialogTitle">新增记录</h3>
+        <button class="icon-btn" type="button" data-close="recordDialog" title="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="recordId">
+        <div class="form-grid">
+          <div class="field">
+            <label for="recordDate">日期</label>
+            <input id="recordDate" type="date" required>
+          </div>
+          <div class="field">
+            <label for="recordType">类型</label>
+            <select id="recordType">
+              <option>门诊</option>
+              <option>住院</option>
+              <option>检查</option>
+              <option>检验</option>
+              <option>用药</option>
+              <option>随访</option>
+              <option>手术</option>
+              <option>其他</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="recordDiagnosis">诊断 / 主题</label>
+            <input id="recordDiagnosis" required maxlength="120">
+          </div>
+          <div class="field full">
+            <label for="recordSymptoms">症状与主诉</label>
+            <textarea id="recordSymptoms" maxlength="800"></textarea>
+          </div>
+          <div class="field full">
+            <label for="recordTreatment">处理、处方与建议</label>
+            <textarea id="recordTreatment" maxlength="1000"></textarea>
+          </div>
+          <div class="field">
+            <label for="recordDoctor">医生 / 科室</label>
+            <input id="recordDoctor" maxlength="80">
+          </div>
+          <div class="field">
+            <label for="recordNextDate">下次随访</label>
+            <input id="recordNextDate" type="date">
+          </div>
+          <div class="field full">
+            <label for="recordNotes">备注</label>
+            <textarea id="recordNotes" maxlength="800"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="text-btn" type="button" data-close="recordDialog">取消</button>
+        <button class="text-btn primary" type="submit">保存记录</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const storageKey = "medicalRecordsApp.v1";
+    const today = new Date().toISOString().slice(0, 10);
+
+    const defaultData = {
+      selectedPatientId: "p-demo",
+      patients: [
+        {
+          id: "p-demo",
+          name: "示例患者",
+          gender: "女",
+          dob: "1988-04-12",
+          phone: "13800000000",
+          blood: "O",
+          doctor: "李医生",
+          allergies: "青霉素",
+          conditions: "高血压，规律服药中。",
+          emergency: "王先生 13900000000",
+          records: [
+            {
+              id: "r-demo-1",
+              date: today,
+              type: "门诊",
+              diagnosis: "血压复查",
+              symptoms: "偶有头晕，无胸痛、气促。",
+              treatment: "继续原方案，记录每日早晚血压，低盐饮食。",
+              doctor: "心内科 / 李医生",
+              nextDate: "",
+              notes: "本条为示例记录，可编辑或删除。"
+            }
+          ]
+        }
+      ]
+    };
+
+    let state = loadState();
+    let recordFilter = "全部";
+    let recordKeyword = "";
+
+    const els = {
+      sidebar: document.getElementById("sidebar"),
+      patientSearch: document.getElementById("patientSearch"),
+      patientList: document.getElementById("patientList"),
+      content: document.getElementById("content"),
+      currentPatientName: document.getElementById("currentPatientName"),
+      currentPatientSummary: document.getElementById("currentPatientSummary"),
+      newPatientBtn: document.getElementById("newPatientBtn"),
+      newRecordBtn: document.getElementById("newRecordBtn"),
+      installAppBtn: document.getElementById("installAppBtn"),
+      showPatientsBtn: document.getElementById("showPatientsBtn"),
+      exportBtn: document.getElementById("exportBtn"),
+      importBtn: document.getElementById("importBtn"),
+      importFile: document.getElementById("importFile"),
+      toast: document.getElementById("toast"),
+      patientDialog: document.getElementById("patientDialog"),
+      patientForm: document.getElementById("patientForm"),
+      patientDialogTitle: document.getElementById("patientDialogTitle"),
+      recordDialog: document.getElementById("recordDialog"),
+      recordForm: document.getElementById("recordForm"),
+      recordDialogTitle: document.getElementById("recordDialogTitle")
+    };
+
+    let deferredInstallPrompt = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        return raw ? JSON.parse(raw) : structuredClone(defaultData);
+      } catch {
+        return structuredClone(defaultData);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+    }
+
+    function uid(prefix) {
+      return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function getSelectedPatient() {
+      return state.patients.find(patient => patient.id === state.selectedPatientId) || state.patients[0] || null;
+    }
+
+    function calculateAge(dob) {
+      if (!dob) return "年龄未记录";
+      const birth = new Date(`${dob}T00:00:00`);
+      if (Number.isNaN(birth.getTime())) return "年龄未记录";
+      const now = new Date();
+      let age = now.getFullYear() - birth.getFullYear();
+      const monthDelta = now.getMonth() - birth.getMonth();
+      if (monthDelta < 0 || (monthDelta === 0 && now.getDate() < birth.getDate())) age -= 1;
+      return `${age}岁`;
+    }
+
+    function splitTags(text) {
+      return String(text || "")
+        .split(/[，,、;；]/)
+        .map(item => item.trim())
+        .filter(Boolean);
+    }
+
+    function escapeHtml(value) {
+      return String(value || "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "\"": "&quot;",
+        "'": "&#039;"
+      })[char]);
+    }
+
+    function formatDate(dateText) {
+      if (!dateText) return "未记录";
+      return dateText;
+    }
+
+    function render() {
+      renderPatients();
+      renderMain();
+      saveState();
+    }
+
+    function renderPatients() {
+      const keyword = els.patientSearch.value.trim().toLowerCase();
+      const patients = state.patients.filter(patient => {
+        const haystack = [
+          patient.name,
+          patient.phone,
+          patient.doctor,
+          patient.allergies,
+          patient.conditions,
+          ...(patient.records || []).map(record => `${record.diagnosis} ${record.type} ${record.treatment}`)
+        ].join(" ").toLowerCase();
+        return haystack.includes(keyword);
+      });
+
+      if (!patients.length) {
+        els.patientList.innerHTML = `<div class="empty-sidebar">没有匹配的患者记录。</div>`;
+        return;
+      }
+
+      els.patientList.innerHTML = patients.map(patient => `
+        <button class="patient-item ${patient.id === state.selectedPatientId ? "active" : ""}" type="button" data-patient-id="${patient.id}">
+          <span class="patient-name">
+            <span>${escapeHtml(patient.name)}</span>
+            <span>${(patient.records || []).length}</span>
+          </span>
+          <span class="patient-meta">${escapeHtml(patient.gender || "未说明")} · ${calculateAge(patient.dob)} · ${escapeHtml(patient.phone || "无电话")}</span>
+        </button>
+      `).join("");
+    }
+
+    function renderMain() {
+      const patient = getSelectedPatient();
+      els.newRecordBtn.disabled = !patient;
+
+      if (!patient) {
+        els.currentPatientName.textContent = "医疗记录管理";
+        els.currentPatientSummary.textContent = "新增患者后开始记录就诊、用药、检查和随访信息。";
+        els.content.innerHTML = `
+          <div class="empty-state panel">
+            <div>
+              <h3>还没有患者档案</h3>
+              <p>点击“新增患者”建立第一份医疗记录。</p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const records = [...(patient.records || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const nextFollowUp = records
+        .filter(record => record.nextDate)
+        .sort((a, b) => String(a.nextDate).localeCompare(String(b.nextDate)))[0]?.nextDate || "暂无";
+
+      els.currentPatientName.textContent = patient.name;
+      els.currentPatientSummary.textContent = `${patient.gender || "未说明"} · ${calculateAge(patient.dob)} · ${patient.phone || "无电话"}`;
+
+      const filteredRecords = records.filter(record => {
+        const typeMatched = recordFilter === "全部" || record.type === recordFilter;
+        const keyword = recordKeyword.trim().toLowerCase();
+        const keywordMatched = !keyword || [
+          record.diagnosis,
+          record.symptoms,
+          record.treatment,
+          record.doctor,
+          record.notes
+        ].join(" ").toLowerCase().includes(keyword);
+        return typeMatched && keywordMatched;
+      });
+
+      els.content.innerHTML = `
+        <div class="dashboard">
+          <section class="panel">
+            <div class="panel-header">
+              <h3 class="panel-title">患者档案</h3>
+              <button class="small-btn" type="button" data-action="edit-patient">编辑</button>
+            </div>
+            <div class="panel-body profile-grid">
+              <div class="info-row">
+                <span class="label">出生日期</span>
+                <span class="value">${formatDate(patient.dob)} · ${calculateAge(patient.dob)}</span>
+              </div>
+              <div class="info-row">
+                <span class="label">血型</span>
+                <span class="value">${escapeHtml(patient.blood || "未记录")}</span>
+              </div>
+              <div class="info-row">
+                <span class="label">主治医生</span>
+                <span class="value">${escapeHtml(patient.doctor || "未记录")}</span>
+              </div>
+              <div class="info-row">
+                <span class="label">过敏史</span>
+                <span class="tags">${renderTags(patient.allergies, "accent", "未记录")}</span>
+              </div>
+              <div class="info-row">
+                <span class="label">慢性病 / 重点病史</span>
+                <span class="value">${escapeHtml(patient.conditions || "未记录")}</span>
+              </div>
+              <div class="info-row">
+                <span class="label">紧急联系人</span>
+                <span class="value">${escapeHtml(patient.emergency || "未记录")}</span>
+              </div>
+              <button class="text-btn danger" type="button" data-action="delete-patient">删除患者</button>
+            </div>
+          </section>
+
+          <section>
+            <div class="stats">
+              <div class="stat"><strong>${records.length}</strong><span>总记录数</span></div>
+              <div class="stat"><strong>${records[0]?.date || "暂无"}</strong><span>最近记录</span></div>
+              <div class="stat"><strong>${nextFollowUp}</strong><span>下次随访</span></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3 class="panel-title">就诊时间线</h3>
+                <div class="record-filters">
+                  <select id="recordTypeFilter" aria-label="按类型筛选">
+                    ${["全部", "门诊", "住院", "检查", "检验", "用药", "随访", "手术", "其他"].map(type => `<option ${type === recordFilter ? "selected" : ""}>${type}</option>`).join("")}
+                  </select>
+                  <input id="recordKeyword" type="search" placeholder="搜索记录" value="${escapeHtml(recordKeyword)}">
+                </div>
+              </div>
+              <div class="panel-body">
+                ${filteredRecords.length ? `<div class="timeline">${filteredRecords.map(renderRecord).join("")}</div>` : `<div class="empty-state"><div><h3>没有匹配记录</h3><p>调整筛选条件或新增一条医疗记录。</p></div></div>`}
+              </div>
+            </div>
+          </section>
+        </div>
+      `;
+
+      document.getElementById("recordTypeFilter")?.addEventListener("change", event => {
+        recordFilter = event.target.value;
+        renderMain();
+      });
+
+      document.getElementById("recordKeyword")?.addEventListener("input", event => {
+        recordKeyword = event.target.value;
+        renderMain();
+      });
+    }
+
+    function renderTags(text, tone, fallback) {
+      const tags = splitTags(text);
+      if (!tags.length) return `<span class="tag">${escapeHtml(fallback)}</span>`;
+      return tags.map(tag => `<span class="tag ${tone || ""}">${escapeHtml(tag)}</span>`).join("");
+    }
+
+    function renderRecord(record) {
+      return `
+        <article class="record-card" data-record-id="${record.id}">
+          <div class="record-top">
+            <div>
+              <h4>${escapeHtml(record.diagnosis)}</h4>
+              <div class="tags" style="margin-top: 7px;">
+                <span class="tag">${escapeHtml(record.type)}</span>
+                ${record.nextDate ? `<span class="tag warn">随访 ${escapeHtml(record.nextDate)}</span>` : ""}
+              </div>
+            </div>
+            <span class="record-date">${formatDate(record.date)}</span>
+          </div>
+          ${record.symptoms ? `<p><strong>症状：</strong>${escapeHtml(record.symptoms)}</p>` : ""}
+          ${record.treatment ? `<p><strong>处理：</strong>${escapeHtml(record.treatment)}</p>` : ""}
+          ${record.doctor ? `<p><strong>医生：</strong>${escapeHtml(record.doctor)}</p>` : ""}
+          ${record.notes ? `<p><strong>备注：</strong>${escapeHtml(record.notes)}</p>` : ""}
+          <div class="record-actions">
+            <button class="small-btn" type="button" data-action="edit-record" data-record-id="${record.id}">编辑</button>
+            <button class="small-btn danger" type="button" data-action="delete-record" data-record-id="${record.id}">删除</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function openPatientDialog(patient = null) {
+      els.patientDialogTitle.textContent = patient ? "编辑患者" : "新增患者";
+      document.getElementById("patientId").value = patient?.id || "";
+      document.getElementById("patientName").value = patient?.name || "";
+      document.getElementById("patientGender").value = patient?.gender || "女";
+      document.getElementById("patientDob").value = patient?.dob || "";
+      document.getElementById("patientPhone").value = patient?.phone || "";
+      document.getElementById("patientBlood").value = patient?.blood || "";
+      document.getElementById("patientDoctor").value = patient?.doctor || "";
+      document.getElementById("patientAllergies").value = patient?.allergies || "";
+      document.getElementById("patientConditions").value = patient?.conditions || "";
+      document.getElementById("patientEmergency").value = patient?.emergency || "";
+      els.patientDialog.showModal();
+    }
+
+    function openRecordDialog(record = null) {
+      const patient = getSelectedPatient();
+      if (!patient) {
+        showToast("请先新增患者。");
+        return;
+      }
+      els.recordDialogTitle.textContent = record ? "编辑记录" : "新增记录";
+      document.getElementById("recordId").value = record?.id || "";
+      document.getElementById("recordDate").value = record?.date || today;
+      document.getElementById("recordType").value = record?.type || "门诊";
+      document.getElementById("recordDiagnosis").value = record?.diagnosis || "";
+      document.getElementById("recordSymptoms").value = record?.symptoms || "";
+      document.getElementById("recordTreatment").value = record?.treatment || "";
+      document.getElementById("recordDoctor").value = record?.doctor || patient.doctor || "";
+      document.getElementById("recordNextDate").value = record?.nextDate || "";
+      document.getElementById("recordNotes").value = record?.notes || "";
+      els.recordDialog.showModal();
+    }
+
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => els.toast.classList.remove("show"), 2200);
+    }
+
+    function downloadExport() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `medical-records-${today}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast("已导出备份文件。");
+    }
+
+    function importData(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const next = JSON.parse(reader.result);
+          if (!next || !Array.isArray(next.patients)) throw new Error("invalid");
+          state = {
+            selectedPatientId: next.selectedPatientId || next.patients[0]?.id || "",
+            patients: next.patients.map(patient => ({ ...patient, records: Array.isArray(patient.records) ? patient.records : [] }))
+          };
+          render();
+          showToast("导入完成。");
+        } catch {
+          showToast("导入失败，请选择有效的 JSON 备份。");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    els.patientSearch.addEventListener("input", renderPatients);
+    els.newPatientBtn.addEventListener("click", () => openPatientDialog());
+    els.newRecordBtn.addEventListener("click", () => openRecordDialog());
+    els.installAppBtn.addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        els.installAppBtn.classList.remove("show");
+        return;
+      }
+      showToast("手机端请用浏览器菜单选择“添加到主屏幕”。");
+    });
+    els.showPatientsBtn.addEventListener("click", () => els.sidebar.classList.add("open"));
+    els.exportBtn.addEventListener("click", downloadExport);
+    els.importBtn.addEventListener("click", () => els.importFile.click());
+    els.importFile.addEventListener("change", event => {
+      const file = event.target.files?.[0];
+      if (file) importData(file);
+      event.target.value = "";
+    });
+
+    document.addEventListener("click", event => {
+      const closeTarget = event.target.closest("[data-close]");
+      if (closeTarget) document.getElementById(closeTarget.dataset.close).close();
+
+      const patientButton = event.target.closest("[data-patient-id]");
+      if (patientButton) {
+        state.selectedPatientId = patientButton.dataset.patientId;
+        els.sidebar.classList.remove("open");
+        render();
+      }
+
+      const action = event.target.closest("[data-action]")?.dataset.action;
+      if (!action) return;
+
+      const patient = getSelectedPatient();
+      if (action === "edit-patient" && patient) openPatientDialog(patient);
+      if (action === "delete-patient" && patient) {
+        if (confirm(`确定删除患者“${patient.name}”及其全部记录吗？`)) {
+          state.patients = state.patients.filter(item => item.id !== patient.id);
+          state.selectedPatientId = state.patients[0]?.id || "";
+          render();
+          showToast("患者已删除。");
+        }
+      }
+      if (action === "edit-record" && patient) {
+        const recordId = event.target.closest("[data-record-id]")?.dataset.recordId;
+        const record = patient.records.find(item => item.id === recordId);
+        if (record) openRecordDialog(record);
+      }
+      if (action === "delete-record" && patient) {
+        const recordId = event.target.closest("[data-record-id]")?.dataset.recordId;
+        if (confirm("确定删除这条医疗记录吗？")) {
+          patient.records = patient.records.filter(item => item.id !== recordId);
+          render();
+          showToast("记录已删除。");
+        }
+      }
+    });
+
+    els.patientForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const id = document.getElementById("patientId").value || uid("p");
+      const existing = state.patients.find(patient => patient.id === id);
+      const nextPatient = {
+        id,
+        name: document.getElementById("patientName").value.trim(),
+        gender: document.getElementById("patientGender").value,
+        dob: document.getElementById("patientDob").value,
+        phone: document.getElementById("patientPhone").value.trim(),
+        blood: document.getElementById("patientBlood").value,
+        doctor: document.getElementById("patientDoctor").value.trim(),
+        allergies: document.getElementById("patientAllergies").value.trim(),
+        conditions: document.getElementById("patientConditions").value.trim(),
+        emergency: document.getElementById("patientEmergency").value.trim(),
+        records: existing?.records || []
+      };
+
+      if (existing) {
+        Object.assign(existing, nextPatient);
+      } else {
+        state.patients.unshift(nextPatient);
+      }
+      state.selectedPatientId = id;
+      els.patientDialog.close();
+      render();
+      showToast("患者已保存。");
+    });
+
+    els.recordForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const patient = getSelectedPatient();
+      if (!patient) return;
+      const id = document.getElementById("recordId").value || uid("r");
+      const existing = patient.records.find(record => record.id === id);
+      const nextRecord = {
+        id,
+        date: document.getElementById("recordDate").value,
+        type: document.getElementById("recordType").value,
+        diagnosis: document.getElementById("recordDiagnosis").value.trim(),
+        symptoms: document.getElementById("recordSymptoms").value.trim(),
+        treatment: document.getElementById("recordTreatment").value.trim(),
+        doctor: document.getElementById("recordDoctor").value.trim(),
+        nextDate: document.getElementById("recordNextDate").value,
+        notes: document.getElementById("recordNotes").value.trim()
+      };
+
+      if (existing) {
+        Object.assign(existing, nextRecord);
+      } else {
+        patient.records.push(nextRecord);
+      }
+      els.recordDialog.close();
+      render();
+      showToast("记录已保存。");
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") els.sidebar.classList.remove("open");
+    });
+
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      els.installAppBtn.classList.add("show");
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
